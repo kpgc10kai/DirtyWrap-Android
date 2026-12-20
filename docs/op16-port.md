@@ -1,6 +1,8 @@
 # OnePlus 16 (PYB110) port notes
 
-Status: **starting, read-only preparation** (2026-12-20 JST).  This is a
+Status: **blocked by the OP16 kernel** (2026-12-20 JST).  The first
+read-only checks found that the running kernel has kTLS disabled, so the
+DirtyWrap primitive cannot be triggered on this firmware.  This is a
 separate research branch, `port/op16`; no Shark-en code change and no release.
 
 ## Target
@@ -54,6 +56,43 @@ ls -l /system/lib64/libc++.so
 Also inspect the vendor security patch / upstream backport status and, if
 available, the kernel config for `CONFIG_TLS`, SELinux and module-signature
 settings.  No writes or resets without an approved test window.
+
+## Read-only result (2026-12-20 JST): blocker
+
+Device was connected as serial `3B16A400FJ000000`.  All checks below were
+read-only; the device was not modified and not rebooted.
+
+```text
+model PYB110, device OP64E1L1, Android 17 / SDK 37
+build PYB110_17.0.2.301(CN01), patch 2026-12-01
+kernel 6.18.21-android17-5-g5489049a8442-ab16881216-4k
+slot _a
+adb shell: uid=2000, context=u:r:shell:s0
+su -c id: uid=0, context=u:r:ksu:s0
+getenforce: Enforcing
+persist.log.tag: (empty, not Off)
+zcat /proc/config.gz | grep -i CONFIG_TLS:
+  # CONFIG_TLS is not set
+```
+
+There is no `tls` entry in `/proc/modules`, no `/sys/module/*tls*`, and no
+`*tls*` module file under `/vendor/lib/modules`, `/vendor_dlkm/lib/modules`
+or `/system/lib/modules`.  The kernel configuration does have
+`CONFIG_SECURITY_SELINUX_DEVELOP=y`, `CONFIG_RANDSTRUCT_NONE=y` and module
+signing (with no `CONFIG_MODULE_SIG_FORCE` line seen), but those do not help
+without the kTLS subsystem that DirtyWrap abuses.
+
+Other observed paths: `/system/bin/iptables` (with `ip6tables` and
+`iptables-restore` symlinks), `/apex/com.android.runtime/bin/crash_dump64`
+(not `/system/bin/crash_dump64`), `/system/lib64/libc++.so`, and the
+`libstagefright_aidl_bufferpool2.so` / `libbinderdebug.so` /
+`libstagefrighthw.so` vendor candidates are present.  The source already
+uses the `/apex/com.android.runtime/bin/crash_dump64` path.
+
+**Conclusion:** DirtyWrap cannot run on this OP16 firmware because its
+required kTLS kernel feature is not compiled in.  A port would require a
+kernel with CONFIG_TLS (or a different vulnerability primitive), not just
+user-space changes.  No exploit binary was pushed or executed.
 
 ## First run (only after the read-only checks)
 
