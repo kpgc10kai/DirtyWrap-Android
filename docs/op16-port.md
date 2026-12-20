@@ -1,6 +1,7 @@
 # OnePlus 16 (PYB110) port notes
 
-Status: **blocked by the OP16 kernel** (2026-12-20 JST).  The first
+Status: **stopped by owner** after it was found blocked by the OP16 kernel
+(2026-12-20 JST).  The first
 read-only checks found that the running kernel has kTLS disabled, so the
 DirtyWrap primitive cannot be triggered on this firmware.  This is a
 separate research branch, `port/op16`; no Shark-en code change and no release.
